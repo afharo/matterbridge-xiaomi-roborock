@@ -1,11 +1,11 @@
-import { describe, test, expect, beforeEach, afterEach, beforeAll, vi } from 'vitest';
 import { firstValueFrom } from 'rxjs';
+import { describe, test, expect, beforeEach, afterEach, beforeAll, vi } from 'vitest';
 
-import { getLoggerMock } from '../utils/logger.mock.js';
 import { miio } from '../test.mocks.js';
+import { getLoggerMock } from '../utils/logger.mock.js';
 
-import { miioMock } from './device_manager.test.mock.js';
 import type { DeviceManager as IDeviceManager } from './device_manager.js';
+import { miioMock } from './device_manager.test.mock.js';
 
 describe('DeviceManager', () => {
   const log = getLoggerMock();

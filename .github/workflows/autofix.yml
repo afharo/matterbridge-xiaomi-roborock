@@ -35,10 +35,10 @@ jobs:
       - name: Link matterbridge in the project
         run: npm link matterbridge
 
-      - name: Run prettier
+      - name: Run oxfmt
         run: npm run format
 
-      - name: Run eslint
+      - name: Run oxlint
         run: npm run lint:fix
 
       - name: Run autofix.ci to commit the changes

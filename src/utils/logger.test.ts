@@ -1,5 +1,5 @@
-import { describe, test, expect, beforeEach, vi, type Mocked } from 'vitest';
 import { Logger } from 'matterbridge/logger';
+import { describe, test, expect, beforeEach, vi, type Mocked } from 'vitest';
 
 import { getLogger } from './logger.js';
 

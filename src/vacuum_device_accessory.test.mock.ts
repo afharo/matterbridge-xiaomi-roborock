@@ -1,6 +1,6 @@
-import { vi, type Mocked } from 'vitest';
 import type { ErrorChangedEvent, VacuumDevice } from 'node-miio';
 import { Subject } from 'rxjs';
+import { vi, type Mocked } from 'vitest';
 
 import type { DeviceManager, StateChangedEvent } from './services/device_manager.js';
 import { miio, type MiioDeviceMock } from './test.mocks.js';

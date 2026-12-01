@@ -1,6 +1,6 @@
-import { BehaviorSubject, distinct, exhaustMap, filter, Subject, type Subscription, takeUntil, timer } from 'rxjs';
 import * as miio from 'node-miio';
 import { isCleaningState, isVacuum, type ErrorChangedEvent, type StateChangedEvent, type VacuumDevice } from 'node-miio';
+import { BehaviorSubject, distinct, exhaustMap, filter, Subject, type Subscription, takeUntil, timer } from 'rxjs';
 
 import type { ModelLogger } from '../utils/logger.ts';
 
@@ -131,7 +131,7 @@ export class DeviceManager {
         this.log.error(`ERR connect | miio.device, next try ${moved ? 'now, at its new location' : 'in 10 seconds'} | ${error}`);
         clearTimeout(this.connectRetry);
         // Using setTimeout instead of holding the promise. This way we'll keep retrying but not holding the other actions
-        // eslint-disable-next-line promise/no-nesting
+        // oxlint-disable-next-line promise/no-nesting
         this.connectRetry = setTimeout(() => this.connect().catch(() => {}), moved ? 0 : RECONNECT_INTERVAL_MS);
         throw error;
       });

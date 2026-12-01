@@ -33,7 +33,7 @@ In `CHANGELOG.md`, keep `## [Next] - ??` and add the version heading right below
 ```
 
 ```sh
-npx prettier --check CHANGELOG.md
+npx oxfmt --check CHANGELOG.md
 git commit -am "Prepare for v$NEXT"
 git push -u origin $NEXT         # needed: npm's postversion runs a bare `git push`
 ```
