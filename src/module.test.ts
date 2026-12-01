@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeAll, beforeEach, afterAll, vi, type Mock } from 'vitest';
-import { AnsiLogger, LogLevel } from 'matterbridge/logger';
 import { PlatformConfig, PlatformMatterbridge } from 'matterbridge';
+import { AnsiLogger, LogLevel } from 'matterbridge/logger';
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi, type Mock } from 'vitest';
 
 vi.doMock('./vacuum_device_accessory.js', () => ({
   VacuumDeviceAccessory: vi.fn(function () {

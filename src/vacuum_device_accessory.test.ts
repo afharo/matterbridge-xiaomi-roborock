@@ -1,16 +1,16 @@
 import { EventEmitter } from 'node:events';
 
-import { describe, test, expect, beforeEach, afterEach, vi, type Mock, type MockInstance } from 'vitest';
-import { Subject } from 'rxjs';
-import type { Logger } from 'matterbridge/logger';
-import { MatterbridgeRvcCleanModeServer, RoboticVacuumCleaner } from 'matterbridge/devices';
-import { PowerSource, RvcCleanMode, RvcOperationalState, RvcRunMode, ServiceArea } from 'matterbridge/matter/clusters';
 import { MatterbridgeServiceAreaServer, type CommandHandlerPayload } from 'matterbridge';
+import { MatterbridgeRvcCleanModeServer, RoboticVacuumCleaner } from 'matterbridge/devices';
+import type { Logger } from 'matterbridge/logger';
+import { PowerSource, RvcCleanMode, RvcOperationalState, RvcRunMode, ServiceArea } from 'matterbridge/matter/clusters';
+import { Subject } from 'rxjs';
+import { describe, test, expect, beforeEach, afterEach, vi, type Mock, type MockInstance } from 'vitest';
 
-import { deviceManagerMock, findSpeedModesMock, originalFindSpeedModes } from './vacuum_device_accessory.test.mock.js';
-import type { VacuumDeviceAccessory } from './vacuum_device_accessory.js';
 import type { CloudService } from './services/cloud_service.js';
 import { fromNodeMiioModes } from './utils/find_speed_modes.js';
+import type { VacuumDeviceAccessory } from './vacuum_device_accessory.js';
+import { deviceManagerMock, findSpeedModesMock, originalFindSpeedModes } from './vacuum_device_accessory.test.mock.js';
 
 /**
  * Removes the `undefined` properties, so snapshots don't depend on the matterbridge version

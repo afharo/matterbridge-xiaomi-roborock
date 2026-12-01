@@ -1,6 +1,6 @@
-import { describe, test, expect, vi } from 'vitest';
 import { RvcCleanMode } from 'matterbridge/matter/clusters';
 import { resolveVacuumModes, vacuumModels, type VacuumDevice } from 'node-miio';
+import { describe, test, expect, vi } from 'vitest';
 
 import type { ModelDefinition } from '../models/types.js';
 

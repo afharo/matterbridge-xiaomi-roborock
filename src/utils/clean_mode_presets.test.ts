@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest';
 
-import { findSpeedModes, fromNodeMiioModes } from './find_speed_modes.js';
 import { buildCleanModePresets } from './clean_mode_presets.js';
+import { findSpeedModes, fromNodeMiioModes } from './find_speed_modes.js';
 
 const levels = (presets: ReturnType<typeof buildCleanModePresets>) => presets.map(({ label, miLevels }) => [label, miLevels.vacuum, miLevels.mop]);
 

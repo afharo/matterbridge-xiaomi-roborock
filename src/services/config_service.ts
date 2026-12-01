@@ -1,7 +1,7 @@
 import { PlatformConfig } from 'matterbridge';
 
-import type { CustomLoggerConfig } from '../utils/logger.ts';
 import pkg from '../../package.json' with { type: 'json' };
+import type { CustomLoggerConfig } from '../utils/logger.ts';
 
 import type { DeviceManagerConfig } from './device_manager.ts';
 

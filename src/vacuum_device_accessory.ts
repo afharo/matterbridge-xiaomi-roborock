@@ -1,20 +1,20 @@
 import { MatterbridgeEndpoint } from 'matterbridge';
 import { MatterbridgeRvcOperationalStateServer, RoboticVacuumCleaner } from 'matterbridge/devices';
 import type { Logger } from 'matterbridge/logger';
-import { firstValueFrom, mergeMap, Observable, Subject, switchMap, takeUntil } from 'rxjs';
-import { vacuumActivity, type MapWatcher } from 'node-miio';
 import { PowerSource, RvcRunMode, RvcCleanMode, RvcOperationalState, ServiceArea } from 'matterbridge/matter/clusters';
+import { vacuumActivity, type MapWatcher } from 'node-miio';
+import { firstValueFrom, mergeMap, Observable, Subject, switchMap, takeUntil } from 'rxjs';
 
-import { applyConfigDefaults, type Config } from './services/config_service.js';
-import type { CloudService } from './services/cloud_service.js';
-import { DeviceManager } from './services/device_manager.js';
-import { getLogger, type ModelLogger } from './utils/logger.js';
-import { findSpeedModes, isSupportedLevel, resolveSpeedModes } from './utils/find_speed_modes.js';
 import type { ModelDefinition } from './models/types.js';
-import { type MiioError, toAuxiliaryOperationalState, toErrorStateId } from './utils/rvc_mappings.js';
+import type { CloudService } from './services/cloud_service.js';
+import { applyConfigDefaults, type Config } from './services/config_service.js';
+import { DeviceManager } from './services/device_manager.js';
 import { buildCleanModePresets } from './utils/clean_mode_presets.js';
-import { unknownStateCode, unknownStateIssueUrl } from './utils/unknown_state.js';
+import { findSpeedModes, isSupportedLevel, resolveSpeedModes } from './utils/find_speed_modes.js';
+import { getLogger, type ModelLogger } from './utils/logger.js';
 import type { GetTimerResponseTimer, RoomMapping } from './utils/miio_types.js';
+import { type MiioError, toAuxiliaryOperationalState, toErrorStateId } from './utils/rvc_mappings.js';
+import { unknownStateCode, unknownStateIssueUrl } from './utils/unknown_state.js';
 
 type SupportedCleanMode = RvcCleanMode.ModeOption & { miLevels: { vacuum?: number; mop?: number; cleaningType?: number } };
 
