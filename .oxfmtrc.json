@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 180,
+  "singleQuote": true,
+  "quoteProps": "consistent",
+  "embeddedLanguageFormatting": "off",
+  "sortPackageJson": false,
+  "sortImports": {
+    "groups": ["builtin", "external", "parent", "sibling", "index"]
+  },
+  "ignorePatterns": ["jest/", "**/*.html"]
+}

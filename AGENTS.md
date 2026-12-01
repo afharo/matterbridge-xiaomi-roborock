@@ -19,13 +19,18 @@ Guidance for AI coding agents (and humans) working on `matterbridge-xiaomi-robor
 npm install -g matterbridge   # the plugin is tested against the globally installed matterbridge
 npm ci
 npm run dev:link              # = npm link matterbridge: required before lint/test/build (CI does the same)
-npm run lint                  # eslint --max-warnings=0
-npm run format:check          # prettier
+npm run lint                  # oxlint --deny-warnings + oxfmt --check (lint:fix fixes both)
+npm run format:check          # oxfmt only
 npm test                      # vitest (not type-checked: `npm run build` only covers the sources)
 npm run build                 # tsc
 ```
 
 CI (`.github/workflows/build-matterbridge-plugin.yml`) runs them on Node 22/24/26 × Ubuntu/Windows/macOS.
+
+Linting is oxlint (`.oxlintrc.json`, native rules) plus eslint-plugin-jsdoc as a JS plugin (`jsdoc-js/*`) for the
+JSDoc rules oxlint lacks; disable comments use oxlint names (`// oxlint-disable-next-line promise/no-nesting`).
+Formatting and import order come from Oxfmt (`.oxfmtrc.json`). `lib` is ES2024 (Node 22). Don't add ESLint plugins that
+depend on `typescript-eslint`: its `typescript` peer range blocks TypeScript upgrades.
 
 ## Layout
 

@@ -21,14 +21,12 @@ temp/
 .localignore
 .npmignore
 .npmlocalignore
-.prettierignore
-.prettierlocalignore
-eslint.config.*
+.oxlintrc.json
+.oxfmtrc.json
 install-matterbridge-dev.sh
 install-matterbridge-main.sh
 vitest.config.*
 nodemon.json
-prettier.config.*
 TODO.md
 tsconfig.*
 vite.config.*
