@@ -390,6 +390,48 @@ exports[`findSpeedModes > roborock.vacuum.a65 (firmware undefined) 1`] = `
 }
 `;
 
+exports[`findSpeedModes > roborock.vacuum.a70 (firmware 4.0.0) 1`] = `
+{
+  "speed": [
+    "NaN:Off:",
+    "105:Mop:Mop",
+    "101:Quiet:LowNoise+Night",
+    "102:Balanced:Day",
+    "103:Turbo:Max",
+    "104:Max:DeepClean",
+    "106:Custom:Vacation",
+  ],
+  "waterspeed": [
+    "200:Off:",
+    "201:Light:Min",
+    "202:Medium:Day",
+    "203:High:Max",
+    "204:Custom:Vacation",
+  ],
+}
+`;
+
+exports[`findSpeedModes > roborock.vacuum.a70 (firmware undefined) 1`] = `
+{
+  "speed": [
+    "NaN:Off:",
+    "105:Mop:Mop",
+    "101:Quiet:LowNoise+Night",
+    "102:Balanced:Day",
+    "103:Turbo:Max",
+    "104:Max:DeepClean",
+    "106:Custom:Vacation",
+  ],
+  "waterspeed": [
+    "200:Off:",
+    "201:Light:Min",
+    "202:Medium:Day",
+    "203:High:Max",
+    "204:Custom:Vacation",
+  ],
+}
+`;
+
 exports[`findSpeedModes > roborock.vacuum.a72 (firmware 4.0.0) 1`] = `
 {
   "speed": [
