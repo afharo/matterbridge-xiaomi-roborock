@@ -340,6 +340,19 @@ describe('VacuumDeviceAccessory', () => {
           }
         `);
       });
+      test('ignores a midnight timer that cleans the whole map (`segments: "0"`), as an S5 can have', async () => {
+        deviceManagerMock.device.getRoomMap.mockResolvedValue([]);
+        deviceManagerMock.device.getTimer.mockResolvedValue([
+          ['timer-1', 'off', ['0 0 * * *', ['start_clean', { segments: '0' }]]],
+          ['timer-2', 'off', ['0 0 * * *', ['start_clean', { segments: '20, 21' }]]],
+        ]);
+        const endpointPromise = deviceAccessory.initializeMatterbridgeEndpoint();
+        deviceManagerMock.deviceConnected$.next(deviceManagerMock.device);
+        const endpoint = await endpointPromise;
+        const { supportedAreas } = endpoint.behaviors.optionsFor(MatterbridgeServiceAreaServer.with(ServiceArea.Feature.Maps)) as { supportedAreas: ServiceArea.Area[] };
+        expect(supportedAreas.map(({ areaId }) => areaId)).toEqual([20, 21]);
+      });
+
       test("should return 0 areas and assign the default ones (they'll be cleared after registration)", async () => {
         deviceManagerMock.device.getRoomMap.mockResolvedValue([]);
         deviceManagerMock.device.getTimer.mockResolvedValue([]);
