@@ -757,7 +757,8 @@ export class VacuumDeviceAccessory {
           // Who sets up a timer that runs at midnight for a Vacuum Cleaner? This should be it.
           if (cronExpression.startsWith('0 0 * *')) {
             const [, params] = action;
-            if (params.segments) {
+            // Only the timers that clean rooms: a whole-map timer (e.g. `segments: "0"`) lists none
+            if (roomIdsOf(params.segments).length > 0) {
               this.log.debug(`Potential timer found with ID ${id}: ${JSON.stringify(action)}}`);
               return true;
             }
@@ -766,7 +767,7 @@ export class VacuumDeviceAccessory {
         return false;
       });
       if (timer) {
-        const segments = timer[2][1][1].segments.split(',');
+        const segments = roomIdsOf(timer[2][1][1].segments);
         return segments.map((roomId, index): ServiceArea.Area => ({
           areaId: parseInt(roomId),
           mapId: null,
@@ -884,4 +885,15 @@ async function waitAtMost(promise: Promise<boolean>, timeoutMs: number): Promise
   } finally {
     clearTimeout(timeout);
   }
+}
+
+/**
+ * @param {string | undefined} segments The `segments` of a timer (e.g. `"16,17"`)
+ * @returns {string[]} The room IDs it lists (positive numbers)
+ */
+function roomIdsOf(segments: string | undefined): string[] {
+  return (segments ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => /^[1-9]\d*$/.test(id));
 }
