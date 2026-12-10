@@ -16,6 +16,10 @@ function setup(options: { session?: typeof session | undefined; devices?: CloudD
     getDevices: vi.fn(async () => options.devices ?? [cloudDevice({})]),
     getMapFileUrl: vi.fn(),
     download: vi.fn(),
+    getRooms: vi.fn(async () => [
+      { id: '990001105814', name: 'Kitchen', homeId: '1' },
+      { id: '990001105811', name: 'Bedroom', homeId: '1' },
+    ]),
   };
   const watcher = new EventEmitter() as unknown as MapWatcher;
   const deps = {
@@ -119,6 +123,36 @@ describe('CloudService', () => {
       robot.getCloudMap.mockRejectedValueOnce(new CloudSessionExpiredError());
       await expect(service.mapRoomIds(robot, { ip: '10.0.0.1' })).resolves.toEqual([]);
       expect(log.warn).toHaveBeenLastCalledWith(expect.stringContaining('the session expired'));
+    });
+  });
+
+  describe('roomNames', () => {
+    test("the Xiaomi Home app's rooms by ID, from the robot's server", async () => {
+      const { service, cloud } = setup({ devices: [cloudDevice({ token: 'abc', server: 'sg' })] });
+      await expect(service.roomNames({ ip: '10.0.0.1', token: 'abc' })).resolves.toEqual(
+        new Map([
+          ['990001105814', 'Kitchen'],
+          ['990001105811', 'Bedroom'],
+        ]),
+      );
+      expect(cloud.getRooms).toHaveBeenCalledWith('sg');
+    });
+
+    test('none when the robot is not in the account, or the rooms fail (in the debug logs)', async () => {
+      const { service, cloud, log } = setup({ devices: [cloudDevice({ token: 'other', localip: '10.0.0.9' })] });
+      await expect(service.roomNames({ ip: '10.0.0.1', token: 'abc' })).resolves.toEqual(new Map());
+      expect(cloud.getRooms).not.toHaveBeenCalled();
+
+      const configured = setup({ server: 'de' });
+      configured.cloud.getRooms.mockRejectedValueOnce(new Error('network'));
+      await expect(configured.service.roomNames({ ip: '10.0.0.1' })).resolves.toEqual(new Map());
+      expect(configured.log.debug).toHaveBeenCalledWith(expect.stringContaining('failed to get the rooms of your homes: Error: network'));
+      expect(log.warn).not.toHaveBeenCalled();
+    });
+
+    test('none without a saved session', async () => {
+      const { service } = setup({ session: undefined });
+      await expect(service.roomNames({ ip: '10.0.0.1' })).resolves.toEqual(new Map());
     });
   });
 

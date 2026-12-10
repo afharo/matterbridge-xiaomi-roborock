@@ -242,6 +242,43 @@ describe('VacuumDeviceAccessory', () => {
     });
 
     describe('serviceAreas', () => {
+      test("names the Xiaomi Home app's room IDs with the Xiaomi Cloud, the configured names first (#93)", async () => {
+        deviceAccessory.stop();
+        deviceManagerMock.device.getRoomMap.mockResolvedValue([
+          [16, '990001105814'],
+          [17, '990001105811'],
+          [18, '990001105813'],
+        ]);
+        const cloudService = {
+          createMapWatcher: vi.fn(async () => undefined),
+          roomNames: vi.fn(
+            async () =>
+              new Map([
+                ['990001105814', 'Kitchen'],
+                ['990001105811', 'Bedroom'],
+              ]),
+          ),
+        };
+        const { VacuumDeviceAccessory } = await import('./vacuum_device_accessory.js');
+        deviceAccessory = new VacuumDeviceAccessory(
+          { name: 'Test Vacuum', ip: '1.1.1.1', token: 'abc', roomNames: ['Cocina'] },
+          logger,
+          undefined,
+          cloudService as unknown as CloudService,
+        );
+        const endpointPromise = deviceAccessory.initializeMatterbridgeEndpoint();
+        deviceManagerMock.deviceConnected$.next(deviceManagerMock.device);
+        const endpoint = await endpointPromise;
+        const { supportedAreas } = endpoint.behaviors.optionsFor(MatterbridgeServiceAreaServer.with(ServiceArea.Feature.Maps)) as { supportedAreas: ServiceArea.Area[] };
+        expect(supportedAreas.map(({ areaId, areaInfo }) => [areaId, areaInfo.locationInfo?.locationName])).toEqual([
+          [16, 'Cocina'],
+          [17, 'Bedroom'],
+          [18, '990001105813'],
+        ]);
+        expect(cloudService.roomNames).toHaveBeenCalledWith({ did: undefined, ip: '1.1.1.1', token: 'abc' });
+        expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('named 2 of the 3 rooms'));
+      });
+
       test('should retrieve service areas via room mappings', async () => {
         deviceManagerMock.device.getRoomMap.mockResolvedValue([
           ['16', '1234567890'],
@@ -878,12 +915,16 @@ describe('VacuumDeviceAccessory', () => {
     describe('current area from the Xiaomi Cloud map', () => {
       const createWatcher = () => Object.assign(new EventEmitter(), { start: vi.fn(async () => undefined), stop: vi.fn() });
       let watcher: ReturnType<typeof createWatcher>;
-      let cloudService: { createMapWatcher: Mock<(device: object, match: object) => Promise<unknown>>; mapRoomIds: Mock<(device: object, match: object) => Promise<number[]>> };
+      let cloudService: {
+        createMapWatcher: Mock<(device: object, match: object) => Promise<unknown>>;
+        mapRoomIds: Mock<(device: object, match: object) => Promise<number[]>>;
+        roomNames: Mock<(match: object) => Promise<Map<string, string>>>;
+      };
 
       beforeEach(async () => {
         deviceAccessory.stop();
         watcher = createWatcher();
-        cloudService = { createMapWatcher: vi.fn(async () => watcher), mapRoomIds: vi.fn(async () => []) };
+        cloudService = { createMapWatcher: vi.fn(async () => watcher), mapRoomIds: vi.fn(async () => []), roomNames: vi.fn(async () => new Map()) };
         deviceManagerMock.device.getRoomMap.mockResolvedValue([
           ['16', 'Living room'],
           ['17', 'Kitchen'],
@@ -902,6 +943,7 @@ describe('VacuumDeviceAccessory', () => {
         deviceManagerMock.deviceConnected$.next(deviceManagerMock.device);
         await new Promise(setImmediate);
         expect(cloudService.createMapWatcher).toHaveBeenCalledWith(deviceManagerMock.device, { ip: '1.1.1.1', token: 'abc' });
+        expect(cloudService.roomNames).not.toHaveBeenCalled(); // The robot names its rooms
         expect(watcher.start).toHaveBeenCalledTimes(1);
 
         watcher.emit('currentRoom', 17);
