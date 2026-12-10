@@ -36,6 +36,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Next] - ??
 
+## [v0.13.0] - 2026-12-10
+
+### Added
+
+- **Rooms of robots that don't list them (e.g. the Roborock S5)**: with the Xiaomi Cloud enabled, the rooms of the robot's map become the service areas, named "Room 16", "Room 17"… (or `roomNames`, in order), when the robot has no room mapping and no midnight timer. The current area is reported for them too ([#476](https://github.com/afharo/matterbridge-xiaomi-roborock/pull/476)).
+- **Roborock S8 Pro Ultra (`roborock.vacuum.a70`)**: its water levels, and fan speed 105 as mop only, like the other S7/S8 robots. node-miio 0.22.0 ([afharo/node-miio#131](https://github.com/afharo/node-miio/pull/131), [#474](https://github.com/afharo/matterbridge-xiaomi-roborock/pull/474)).
+
+### Fixed
+
+- **Timer workaround**: a disabled midnight timer that cleans the whole map (`segments: "0"`, as an S5 can have) is no longer taken for the room list, which showed a single bogus "Room 0" area ([#477](https://github.com/afharo/matterbridge-xiaomi-roborock/pull/477)).
+
 ## [v0.12.4] - 2026-11-27
 
 ### Fixed
