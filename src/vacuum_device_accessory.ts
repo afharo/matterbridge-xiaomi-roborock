@@ -784,6 +784,21 @@ export class VacuumDeviceAccessory {
       }
     }
 
+    // Without the timer: the rooms of the robot's map in the Xiaomi Cloud (no names either)
+    const mapRoomIds = (await this.cloudService?.mapRoomIds(this.deviceManager.device, { did: this.config.did, ip: this.config.ip, token: this.config.token })) ?? [];
+    if (mapRoomIds.length > 0) {
+      this.log.info(`Xiaomi Cloud: found ${mapRoomIds.length} rooms in the robot's map: ${JSON.stringify(mapRoomIds)}`);
+      return mapRoomIds.map((roomId, index): ServiceArea.Area => ({
+        areaId: roomId,
+        mapId: null,
+        areaInfo: {
+          // Can't know the name in these models. Users will need to rename it in their apps.
+          locationInfo: { locationName: this.config.roomNames?.[index] || `Room ${roomId}`, floorNumber: null, areaType: null },
+          landmarkInfo: null,
+        },
+      }));
+    }
+
     return [];
   }
 

@@ -353,6 +353,43 @@ describe('VacuumDeviceAccessory', () => {
         expect(supportedAreas.map(({ areaId }) => areaId)).toEqual([20, 21]);
       });
 
+      describe('from the Xiaomi Cloud map (robots without get_room_mapping, e.g. the S5)', () => {
+        const connectWithCloud = async (mapRoomIds: number[], config: object = {}) => {
+          deviceAccessory.stop();
+          const cloudService = { createMapWatcher: vi.fn(async () => undefined), mapRoomIds: vi.fn(async () => mapRoomIds) };
+          const { VacuumDeviceAccessory } = await import('./vacuum_device_accessory.js');
+          deviceAccessory = new VacuumDeviceAccessory({ name: 'Test Vacuum', ip: '1.1.1.1', token: 'abc', ...config }, logger, undefined, cloudService as unknown as CloudService);
+          const endpointPromise = deviceAccessory.initializeMatterbridgeEndpoint();
+          deviceManagerMock.deviceConnected$.next(deviceManagerMock.device);
+          const endpoint = await endpointPromise;
+          const { supportedAreas } = endpoint.behaviors.optionsFor(MatterbridgeServiceAreaServer.with(ServiceArea.Feature.Maps)) as { supportedAreas: ServiceArea.Area[] };
+          return { cloudService, areas: supportedAreas.map(({ areaId, areaInfo }) => [areaId, areaInfo.locationInfo?.locationName]) };
+        };
+
+        beforeEach(() => {
+          deviceManagerMock.device.getRoomMap.mockResolvedValue([]);
+          deviceManagerMock.device.getTimer.mockResolvedValue([]);
+        });
+
+        test('without the timer: the rooms of the map, named like the timer ones', async () => {
+          const { cloudService, areas } = await connectWithCloud([16, 17, 18], { roomNames: ['Kitchen'] });
+          expect(areas).toEqual([
+            [16, 'Kitchen'],
+            [17, 'Room 17'],
+            [18, 'Room 18'],
+          ]);
+          expect(cloudService.mapRoomIds).toHaveBeenCalledWith(deviceManagerMock.device, { did: undefined, ip: '1.1.1.1', token: 'abc' });
+          expect(logger.info).toHaveBeenCalledWith(expect.stringContaining("found 3 rooms in the robot's map"));
+        });
+
+        test('the timer still wins', async () => {
+          deviceManagerMock.device.getTimer.mockResolvedValue([['timer-id', 'off', ['0 0 * * *', ['action', { segments: '20,21' }]]]]);
+          const { cloudService, areas } = await connectWithCloud([16, 17]);
+          expect(areas.map(([id]) => id)).toEqual([20, 21]);
+          expect(cloudService.mapRoomIds).not.toHaveBeenCalled();
+        });
+      });
+
       test("should return 0 areas and assign the default ones (they'll be cleared after registration)", async () => {
         deviceManagerMock.device.getRoomMap.mockResolvedValue([]);
         deviceManagerMock.device.getTimer.mockResolvedValue([]);
@@ -841,12 +878,12 @@ describe('VacuumDeviceAccessory', () => {
     describe('current area from the Xiaomi Cloud map', () => {
       const createWatcher = () => Object.assign(new EventEmitter(), { start: vi.fn(async () => undefined), stop: vi.fn() });
       let watcher: ReturnType<typeof createWatcher>;
-      let cloudService: { createMapWatcher: Mock<(device: object, match: object) => Promise<unknown>> };
+      let cloudService: { createMapWatcher: Mock<(device: object, match: object) => Promise<unknown>>; mapRoomIds: Mock<(device: object, match: object) => Promise<number[]>> };
 
       beforeEach(async () => {
         deviceAccessory.stop();
         watcher = createWatcher();
-        cloudService = { createMapWatcher: vi.fn(async () => watcher) };
+        cloudService = { createMapWatcher: vi.fn(async () => watcher), mapRoomIds: vi.fn(async () => []) };
         deviceManagerMock.device.getRoomMap.mockResolvedValue([
           ['16', 'Living room'],
           ['17', 'Kitchen'],
