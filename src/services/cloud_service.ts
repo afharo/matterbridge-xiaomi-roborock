@@ -33,7 +33,7 @@ export interface CloudLogger {
 /** What the service uses from node-miio (replaced in the tests) */
 export interface CloudServiceDeps {
   loadSession(file?: string): Promise<CloudSession | undefined>;
-  createCloud(session: CloudSession): Pick<XiaomiCloud, 'getDevices' | 'getMapFileUrl' | 'download'>;
+  createCloud(session: CloudSession): Pick<XiaomiCloud, 'getDevices' | 'getMapFileUrl' | 'download' | 'getRooms'>;
   createWatcher(device: MapWatcherDevice, cloud: Pick<XiaomiCloud, 'getMapFileUrl' | 'download'>, server: string): MapWatcher;
 }
 
@@ -51,7 +51,7 @@ export const LOGIN_HINT =
  * listed, only once.
  */
 export class CloudService {
-  private cloud?: Promise<Pick<XiaomiCloud, 'getDevices' | 'getMapFileUrl' | 'download'> | undefined>;
+  private cloud?: Promise<Pick<XiaomiCloud, 'getDevices' | 'getMapFileUrl' | 'download' | 'getRooms'> | undefined>;
   private devices?: CloudDeviceCache;
   private expiredWarningShown = false;
 
@@ -152,6 +152,26 @@ export class CloudService {
       }
       return [];
     }
+  }
+
+  /**
+   * The names of the rooms in the Xiaomi Home app, by room ID. Roborock robots linked to the app report these IDs in
+   * `get_room_mapping` (e.g. `[16, "990001105814"]`) instead of the names (#93).
+   *
+   * @param {CloudDeviceMatch} match The robot's IP and token, to find its server
+   * @returns {Promise<Map<string, string>>} The names by room ID (empty if they can't be read: the reason is logged)
+   */
+  async roomNames(match: CloudDeviceMatch): Promise<Map<string, string>> {
+    const names = new Map<string, string>();
+    try {
+      const cloud = await this.getCloud();
+      const server = cloud && (await this.serverOf(match));
+      if (!cloud || !server) return names;
+      for (const room of await cloud.getRooms(server)) names.set(room.id, room.name);
+    } catch (error) {
+      this.log.debug(`Xiaomi Cloud: failed to get the rooms of your homes: ${error}`);
+    }
+    return names;
   }
 
   /**

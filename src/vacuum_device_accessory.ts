@@ -734,13 +734,18 @@ export class VacuumDeviceAccessory {
     const roomMapping = (await this.deviceManager.device.getRoomMap()) as RoomMapping;
     if (roomMapping.length > 0) {
       this.log.info(`Room mapping found: ${JSON.stringify(roomMapping)}`);
+      // Robots linked to the Xiaomi Home app give its room IDs instead of names: the app names them (#93)
+      const hasIds = roomMapping.some(([, roomName]) => /^\d+$/.test(`${roomName}`));
+      const cloudNames = (hasIds && (await this.cloudService?.roomNames({ did: this.config.did, ip: this.config.ip, token: this.config.token }))) || new Map<string, string>();
+      const named = roomMapping.filter(([, roomName]) => cloudNames.has(`${roomName}`)).length;
+      if (named > 0) this.log.info(`Xiaomi Cloud: named ${named} of the ${roomMapping.length} rooms with the Xiaomi Home app's rooms.`);
       this.log.info(`Creating service areas from room mapping...`);
       return roomMapping.map(([roomId, roomName], index): ServiceArea.Area => ({
         areaId: parseInt(roomId),
         mapId: null,
         areaInfo: {
           locationInfo: {
-            locationName: this.config.roomNames?.[index] || `${roomName}`,
+            locationName: this.config.roomNames?.[index] || cloudNames.get(`${roomName}`) || `${roomName}`,
             floorNumber: null,
             areaType: null,
           },
