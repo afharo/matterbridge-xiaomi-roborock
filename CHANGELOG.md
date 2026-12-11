@@ -36,6 +36,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Next] - ??
 
+## [v0.14.0] - 2026-12-11
+
+### Added
+
+- **Room names of robots linked to the Xiaomi Home app**: some robots (e.g. the Roborock S6 Pure) report the Xiaomi Home app's room IDs instead of names, so their areas showed up as long numbers (`990001105814`). With the Xiaomi Cloud enabled, those areas now take the names of the Xiaomi Home app's rooms. `roomNames` in the config still wins. node-miio 0.23.0 ([#475](https://github.com/afharo/matterbridge-xiaomi-roborock/pull/475), [#480](https://github.com/afharo/matterbridge-xiaomi-roborock/pull/480), [#93](https://github.com/afharo/matterbridge-xiaomi-roborock/issues/93)).
+
 ## [v0.13.0] - 2026-12-10
 
 ### Added
