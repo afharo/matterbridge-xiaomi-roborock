@@ -43,13 +43,38 @@ const SUPPORTED_OPERATIONAL_STATES: RvcOperationalState.OperationalStateStruct[]
   { operationalStateId: RvcOperationalState.OperationalState.UpdatingMaps },
 ];
 
-/** Operational states that end an operation (for the OperationCompletion event) */
-const OPERATION_END_STATES = new Set<RvcOperationalState.OperationalState>([
+/**
+ * The operational states that are part of a cleaning session, for the robots without a task flag: cleaning, paused, an
+ * error, and the dock's chores (washing the mop, emptying the dust bin...) or going back to it mid-session.
+ */
+const SESSION_STATES = new Set<RvcOperationalState.OperationalState>([
+  RvcOperationalState.OperationalState.Running,
+  RvcOperationalState.OperationalState.Paused,
+  RvcOperationalState.OperationalState.Error,
   RvcOperationalState.OperationalState.SeekingCharger,
-  RvcOperationalState.OperationalState.Charging,
-  RvcOperationalState.OperationalState.Docked,
-  RvcOperationalState.OperationalState.Stopped,
+  RvcOperationalState.OperationalState.CleaningMop,
+  RvcOperationalState.OperationalState.EmptyingDustBin,
+  RvcOperationalState.OperationalState.FillingWaterTank,
 ]);
+
+/**
+ * Whether the robot has a cleaning task, from its task flag (`cleaningMode`: Roborock's `in_cleaning`), which stays set
+ * while it washes the mop or recharges mid-session.
+ *
+ * @param {unknown} cleaningMode node-miio's `cleaningMode` property
+ * @returns {boolean | undefined} `undefined` when the robot doesn't report it (or reports something else, e.g. the Dreame robots' modes)
+ */
+function hasCleaningTask(cleaningMode: unknown): boolean | undefined {
+  switch (cleaningMode) {
+    case 'idle':
+      return false;
+    case 'cleaning':
+    case 'zone-cleaning':
+    case 'room-cleaning':
+      return true;
+  }
+  return undefined;
+}
 
 /** How long to wait for the robot on startup, when there's info saved from a previous connection */
 export const CONNECT_TIMEOUT_WITH_SNAPSHOT_MS = 15_000;
@@ -104,6 +129,10 @@ export class VacuumDeviceAccessory {
   private supportedMaps: ServiceArea.Map[] = [];
   /** Areas of the current room-cleaning operation (to support SkipArea) */
   private activeAreas: number[] = [];
+  /** The last operational state reported to the controllers */
+  private operationalState?: RvcOperationalState.OperationalState;
+  /** Whether a cleaning session is in progress, as last seen from the robot (see {@link inSession}) */
+  private sessionActive = false;
   /** The unknown states already reported (see {@link reportUnknownState}) */
   private readonly reportedUnknownStates = new Set<string>();
 
@@ -506,6 +535,8 @@ export class VacuumDeviceAccessory {
       } else {
         await this.stateChangedHandlers.cleaning(['cleaning', 'zone-cleaning', 'spot-cleaning', 'room-cleaning', 'manual-cleaning'].includes(cleaningMode));
       }
+      // The task flag can change without the state, e.g. a session cancelled while recharging mid-session
+      this.updateSession();
     },
     in_returning: async (inReturning: number) => {
       if (this.deviceManager.property('state') === 'paused') {
@@ -631,11 +662,38 @@ export class VacuumDeviceAccessory {
   private async setOperationalState(operationalState: RvcOperationalState.OperationalState) {
     if (operationalState === RvcOperationalState.OperationalState.Running) {
       this.trackOperation('begin');
-    } else if (OPERATION_END_STATES.has(operationalState)) {
+    }
+    this.operationalState = operationalState;
+    this.updateSession();
+    await this.endpoint?.updateAttribute(RvcOperationalState, 'operationalState', operationalState);
+  }
+
+  /**
+   * Whether a cleaning session is in progress: not only while cleaning or paused, also while the robot washes its mop
+   * or goes back to the dock mid-session. The robot's task flag tells, when it has one; otherwise, the operational state.
+   *
+   * @returns {boolean} Whether the robot is in a cleaning session
+   */
+  private inSession(): boolean {
+    const { operationalState } = this;
+    if (operationalState === RvcOperationalState.OperationalState.Running || operationalState === RvcOperationalState.OperationalState.Paused) {
+      return true;
+    }
+    return hasCleaningTask(this.deviceManager.property('cleaningMode')) ?? (operationalState !== undefined && SESSION_STATES.has(operationalState));
+  }
+
+  /**
+   * Once the cleaning session ends: the operation is complete (OperationCompletion event), and there are no rooms left
+   * to skip. Not when the robot only washes its mop or goes back to the dock mid-session.
+   */
+  private updateSession() {
+    const inSession = this.inSession();
+    if (inSession === this.sessionActive) return;
+    this.sessionActive = inSession;
+    if (!inSession) {
       this.trackOperation('complete');
       this.activeAreas = [];
     }
-    await this.endpoint?.updateAttribute(RvcOperationalState, 'operationalState', operationalState);
   }
 
   private trackOperation(step: 'begin' | 'complete') {
