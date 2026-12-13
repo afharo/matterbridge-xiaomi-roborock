@@ -15,7 +15,7 @@ describe('findSpeedModes', () => {
     expect(tags(findSpeedModes('roborock.vacuum.s5e').speed)).toStrictEqual([
       'NaN:Off:',
       '105:Soft:LowEnergy',
-      '101:Quiet:LowNoise+Night',
+      '101:Quiet:LowNoise',
       '102:Balanced:Day',
       '103:Turbo:Max',
       '104:Max:DeepClean',
@@ -24,9 +24,9 @@ describe('findSpeedModes', () => {
   });
 
   test('Viomi and Dreame models: the only high speed is Max, or the two fastest are Max and DeepClean', () => {
-    expect(tags(findSpeedModes('viomi.one').speed)).toStrictEqual(['NaN:Off:', '0:Silent:LowNoise+Night', '1:Standard:Day', '2:Medium:Day', '3:Turbo:Max']);
-    expect(tags(findSpeedModes('dreame.vacuum.mc1808').speed)).toStrictEqual(['NaN:Off:', '0:Silent:LowNoise+Night', '1:Standard:Day', '2:Medium:Day', '3:Turbo:Max']);
-    expect(tags(findSpeedModes('dreame.vacuum.one').speed)).toStrictEqual(['NaN:Off:', '0:Quiet:LowNoise+Night', '1:Standard:Day', '2:Strong:Max', '3:Turbo:DeepClean']);
+    expect(tags(findSpeedModes('viomi.one').speed)).toStrictEqual(['NaN:Off:', '0:Silent:LowNoise', '1:Standard:Day', '2:Medium:Day', '3:Turbo:Max']);
+    expect(tags(findSpeedModes('dreame.vacuum.mc1808').speed)).toStrictEqual(['NaN:Off:', '0:Silent:LowNoise', '1:Standard:Day', '2:Medium:Day', '3:Turbo:Max']);
+    expect(tags(findSpeedModes('dreame.vacuum.one').speed)).toStrictEqual(['NaN:Off:', '0:Quiet:LowNoise', '1:Standard:Day', '2:Strong:Max', '3:Turbo:DeepClean']);
   });
 
   test('S7 MaxV: Turbo and Max are Max, Max+ is DeepClean', () => {
@@ -123,7 +123,7 @@ describe('resolveSpeedModes', () => {
     );
     expect(modes.speed.map(({ miLevel, name, tags }) => [miLevel, name, tags])).toStrictEqual([
       [UNSUPPORTED_LEVEL, 'Off', []],
-      [0, 'Silent', [RvcCleanMode.ModeTag.LowNoise, RvcCleanMode.ModeTag.Night]],
+      [0, 'Silent', [RvcCleanMode.ModeTag.LowNoise]],
       [1, 'Basic', [RvcCleanMode.ModeTag.Day]],
       [2, 'Strong', [RvcCleanMode.ModeTag.Max]],
       [3, 'Full Speed', [RvcCleanMode.ModeTag.DeepClean]],
@@ -237,7 +237,7 @@ describe('fanTags / waterTags', () => {
   const names = (list: RvcCleanMode.ModeTag[][]) => list.map((tags) => tags.map((tag) => RvcCleanMode.ModeTag[tag]).join('+'));
 
   test('MIoT names (e.g. Xiaomi): Basic is Day, the two high speeds are Max and DeepClean', () => {
-    expect(names(fanTags(['Silent', 'Basic', 'Strong', 'Full Speed']))).toStrictEqual(['LowNoise+Night', 'Day', 'Max', 'DeepClean']);
+    expect(names(fanTags(['Silent', 'Basic', 'Strong', 'Full Speed']))).toStrictEqual(['LowNoise', 'Day', 'Max', 'DeepClean']);
   });
 
   test('unknown names: by position (first low, last max, the others day)', () => {
