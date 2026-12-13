@@ -133,6 +133,8 @@ export class VacuumDeviceAccessory {
   private operationalState?: RvcOperationalState.OperationalState;
   /** Whether a cleaning session is in progress, as last seen from the robot (see {@link inSession}) */
   private sessionActive = false;
+  /** Whether a controller started the cleaning the robot is about to report (otherwise, it came from the app) */
+  private startedHere = false;
   /** The unknown states already reported (see {@link reportUnknownState}) */
   private readonly reportedUnknownStates = new Set<string>();
 
@@ -341,10 +343,12 @@ export class VacuumDeviceAccessory {
           if (selectedAreas.length === 0) {
             this.log.info(`Initiating full cleaning...`);
             await this.deviceManager.device.activateCleaning();
+            this.startedHere = true;
           } else {
             this.log.info(`Initiating room cleaning...`);
             await this.deviceManager.device.cleanRooms(selectedAreas);
             this.activeAreas = [...selectedAreas];
+            this.startedHere = true;
             // HACK: Assign the first selected area as the current area so that we can control speeds while room cleaning
             await this.endpoint?.updateAttribute(ServiceArea, 'currentArea', selectedAreas[0]);
           }
@@ -370,6 +374,7 @@ export class VacuumDeviceAccessory {
       } else {
         await this.deviceManager.device.activateCleaning();
       }
+      this.startedHere = true;
     });
     this.endpoint.addCommandHandler('goHome', async () => {
       await this.deviceManager.device.activateCharging();
@@ -536,7 +541,7 @@ export class VacuumDeviceAccessory {
         await this.stateChangedHandlers.cleaning(['cleaning', 'zone-cleaning', 'spot-cleaning', 'room-cleaning', 'manual-cleaning'].includes(cleaningMode));
       }
       // The task flag can change without the state, e.g. a session cancelled while recharging mid-session
-      this.updateSession();
+      await this.updateSession();
     },
     in_returning: async (inReturning: number) => {
       if (this.deviceManager.property('state') === 'paused') {
@@ -664,8 +669,10 @@ export class VacuumDeviceAccessory {
       this.trackOperation('begin');
     }
     this.operationalState = operationalState;
-    this.updateSession();
     await this.endpoint?.updateAttribute(RvcOperationalState, 'operationalState', operationalState);
+    // Awaited only when the session changes (no extra ticks before the next updates otherwise)
+    const sessionChange = this.updateSession();
+    if (sessionChange) await sessionChange;
   }
 
   /**
@@ -685,15 +692,36 @@ export class VacuumDeviceAccessory {
   /**
    * Once the cleaning session ends: the operation is complete (OperationCompletion event), and there are no rooms left
    * to skip. Not when the robot only washes its mop or goes back to the dock mid-session.
+   *
+   * The selected rooms are reset too (everywhere), when the session ends, and when one starts from elsewhere (e.g. the
+   * robot's app): the controller would otherwise show the rooms of its last cleaning. The robot doesn't tell which rooms
+   * the app sent.
+   *
+   * @returns {Promise<void> | undefined} The reset of the selected rooms, when the session changes
    */
-  private updateSession() {
+  private updateSession(): Promise<void> | undefined {
     const inSession = this.inSession();
-    if (inSession === this.sessionActive) return;
+    if (inSession === this.sessionActive) return undefined;
     this.sessionActive = inSession;
+    const startedHere = this.startedHere;
+    this.startedHere = false;
     if (!inSession) {
       this.trackOperation('complete');
       this.activeAreas = [];
+      return this.resetSelectedAreas('the cleaning ended');
     }
+    if (!startedHere) {
+      this.activeAreas = [];
+      return this.resetSelectedAreas('a cleaning started from elsewhere');
+    }
+    return undefined;
+  }
+
+  private async resetSelectedAreas(reason: string) {
+    const selectedAreas = (this.endpoint?.getAttribute(ServiceArea, 'selectedAreas') as number[] | undefined) ?? [];
+    if (selectedAreas.length === 0) return;
+    this.log.info(`Selected areas: everywhere (${reason})`);
+    await this.endpoint?.updateAttribute(ServiceArea, 'selectedAreas', []);
   }
 
   private trackOperation(step: 'begin' | 'complete') {

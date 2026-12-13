@@ -1432,6 +1432,40 @@ describe('VacuumDeviceAccessory', () => {
           await skip(16);
           expect(deviceManagerMock.device.cleanRooms).not.toHaveBeenCalled();
         });
+
+        describe('the selected rooms', () => {
+          let selected: number[];
+          beforeEach(() => {
+            selected = [16, 17];
+            vi.spyOn(endpoint, 'getAttribute').mockImplementation(((_cluster: unknown, attribute: string) =>
+              attribute === 'selectedAreas' ? selected : undefined) as typeof endpoint.getAttribute);
+          });
+          const resets = () => updateAttributeSpy.mock.calls.filter(([cluster, attribute]) => cluster === ServiceArea && attribute === 'selectedAreas');
+
+          test('stay while it cleans them, and go back to everywhere once the cleaning ends', async () => {
+            await endpoint.commandHandler.executeHandler('RvcRunMode.changeToMode', { request: { newMode: 2 } } as unknown as CommandHandlerPayload<'RvcRunMode.changeToMode'>);
+            await emitState('room-cleaning');
+            await emitState('returning');
+            await emitState('washing-mop');
+            await emitState('room-cleaning');
+            expect(resets()).toStrictEqual([]);
+            await emitState('returning');
+            await emitState('charging');
+            expect(resets()).toStrictEqual([[ServiceArea, 'selectedAreas', []]]);
+          });
+
+          test.each(['cleaning', 'room-cleaning'])('a cleaning started from the app (%s): not the rooms selected for the next one', async (state) => {
+            await emitState(state);
+            expect(resets()).toStrictEqual([[ServiceArea, 'selectedAreas', []]]);
+          });
+
+          test('nothing selected: nothing to reset', async () => {
+            selected = [];
+            await emitState('cleaning');
+            await emitState('charging');
+            expect(resets()).toStrictEqual([]);
+          });
+        });
       });
 
       test('does not fail when tracking the operation fails', async () => {
