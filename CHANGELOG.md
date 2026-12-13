@@ -36,6 +36,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Next] - ??
 
+### Fixed
+
+- **Clean modes in Apple Home**: the quiet fan speeds (Quiet, Silent) showed up twice, as "Low Noise" and "Night". Apple Home shows a clean mode per tag, so each speed now has a single one: LowNoise.
+
 ## [v0.14.0] - 2026-12-11
 
 ### Added
