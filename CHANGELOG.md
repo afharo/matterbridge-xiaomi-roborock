@@ -36,9 +36,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Next] - ??
 
+## [v0.14.1] - 2026-12-13
+
 ### Fixed
 
-- **Clean modes in Apple Home**: the quiet fan speeds (Quiet, Silent) showed up twice, as "Low Noise" and "Night". Apple Home shows a clean mode per tag, so each speed now has a single one: LowNoise.
+- **Clean modes in Apple Home**: the quiet fan speeds (Quiet, Silent) showed up twice, as "Low Noise" and "Night". Apple Home shows a clean mode per tag, so each speed now has a single one: LowNoise. ([#484](https://github.com/afharo/matterbridge-xiaomi-roborock/pull/484))
 
 ## [v0.14.0] - 2026-12-11
 
