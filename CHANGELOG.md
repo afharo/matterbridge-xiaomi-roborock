@@ -36,6 +36,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Next] - ??
 
+## [v0.15.0] - 2026-12-14
+
 ### Changed
 
 - **Selected rooms**: the rooms selected in the controller go back to everywhere once the cleaning ends, instead of staying selected for good. A cleaning started from the robot's app resets them too: Apple Home showed it as a cleaning of the rooms of its last one (the robot doesn't tell which rooms the app sent). ([#488](https://github.com/afharo/matterbridge-xiaomi-roborock/pull/488))
