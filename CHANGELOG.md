@@ -36,6 +36,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Next] - ??
 
+### Changed
+
+- **Selected rooms**: the rooms selected in the controller go back to everywhere once the cleaning ends, instead of staying selected for good. A cleaning started from the robot's app resets them too: Apple Home showed it as a cleaning of the rooms of its last one (the robot doesn't tell which rooms the app sent). (#PR)
+
 ### Fixed
 
 - **Room cleanings with a mop wash**: when the robot went back to the dock in the middle of a cleaning (to wash its mop or recharge), the plugin took it as the end of the cleaning. It told the controllers the operation was complete, and skipping a room no longer worked. It's now the end only when the robot's task flag (`in_cleaning`) says so, or, without it, once the robot is at the dock. ([#487](https://github.com/afharo/matterbridge-xiaomi-roborock/pull/487))
