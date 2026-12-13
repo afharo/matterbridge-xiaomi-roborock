@@ -36,6 +36,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Next] - ??
 
+### Fixed
+
+- **Room cleanings with a mop wash**: when the robot went back to the dock in the middle of a cleaning (to wash its mop or recharge), the plugin took it as the end of the cleaning. It told the controllers the operation was complete, and skipping a room no longer worked. It's now the end only when the robot's task flag (`in_cleaning`) says so, or, without it, once the robot is at the dock. ([#487](https://github.com/afharo/matterbridge-xiaomi-roborock/pull/487))
+
 ## [v0.14.1] - 2026-12-13
 
 ### Fixed

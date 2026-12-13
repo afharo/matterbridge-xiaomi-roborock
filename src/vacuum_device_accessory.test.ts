@@ -1383,8 +1383,55 @@ describe('VacuumDeviceAccessory', () => {
         expect(operationalStateServer.beginOperation).toHaveBeenCalledTimes(1);
         expect(operationalStateServer.completeOperation).not.toHaveBeenCalled();
 
+        // Going back to the dock can be mid-session (to wash the mop, or recharge): complete once it's there
         await emitState('returning');
+        expect(operationalStateServer.completeOperation).not.toHaveBeenCalled();
+        await emitState('charging');
         expect(operationalStateServer.completeOperation).toHaveBeenCalledTimes(1);
+      });
+
+      describe('a cleaning session', () => {
+        const emit = async (key: string, value: unknown) => {
+          deviceManagerMock.stateChanged$.next({ key, value });
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        };
+        const cleanRooms = async (areas: number[]) => {
+          vi.spyOn(endpoint, 'getAttribute').mockReturnValueOnce(areas);
+          await endpoint.commandHandler.executeHandler('RvcRunMode.changeToMode', { request: { newMode: 2 } } as unknown as CommandHandlerPayload<'RvcRunMode.changeToMode'>);
+          deviceManagerMock.device.cleanRooms.mockClear();
+        };
+        const skip = (skippedArea: number) => endpoint.commandHandler.executeHandler('skipArea', { request: { skippedArea } } as unknown as CommandHandlerPayload<'skipArea'>);
+        afterEach(() => deviceManagerMock.property.mockReset());
+
+        test.each([
+          ["with the robot's task flag", 'room-cleaning'],
+          ['without it', undefined],
+        ])('washing the mop mid-session is still the same operation, with the same rooms (%s)', async (_, cleaningMode) => {
+          deviceManagerMock.property.mockImplementation(((name: string) => (name === 'cleaningMode' ? cleaningMode : undefined)) as typeof deviceManagerMock.property);
+          await cleanRooms([16, 17, 18, 19]);
+          await emitState('room-cleaning');
+          await emitState('returning');
+          await emitState('washing-mop');
+          await emitState('room-cleaning');
+          expect(operationalStateServer.completeOperation).not.toHaveBeenCalled();
+          await skip(16);
+          expect(deviceManagerMock.device.cleanRooms).toHaveBeenCalledWith([17, 18, 19]);
+        });
+
+        test('recharging mid-session (task flag): the same operation, until the task ends', async () => {
+          let cleaningMode = 'room-cleaning';
+          deviceManagerMock.property.mockImplementation(((name: string) => (name === 'cleaningMode' ? cleaningMode : undefined)) as typeof deviceManagerMock.property);
+          await cleanRooms([16, 17, 18, 19]);
+          await emitState('room-cleaning');
+          await emitState('charging');
+          expect(operationalStateServer.completeOperation).not.toHaveBeenCalled();
+          // Cancelled in the app: only the task flag changes
+          cleaningMode = 'idle';
+          await emit('cleaningMode', cleaningMode);
+          expect(operationalStateServer.completeOperation).toHaveBeenCalledTimes(1);
+          await skip(16);
+          expect(deviceManagerMock.device.cleanRooms).not.toHaveBeenCalled();
+        });
       });
 
       test('does not fail when tracking the operation fails', async () => {
