@@ -279,6 +279,20 @@ describe('VacuumDeviceAccessory', () => {
         expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('named 2 of the 3 rooms'));
       });
 
+      test('passes the Xiaomi Cloud locator and fallback to the device manager', async () => {
+        deviceAccessory.stop();
+        const cloudService = { locate: vi.fn(async () => undefined), fallbackFor: vi.fn(async () => undefined) };
+        const { VacuumDeviceAccessory } = await import('./vacuum_device_accessory.js');
+        const { DeviceManager } = await import('./services/device_manager.js');
+        vi.mocked(DeviceManager).mockClear();
+        deviceAccessory = new VacuumDeviceAccessory({ name: 'Test Vacuum', did: '123', ip: '1.1.1.1', token: 'abc' }, logger, undefined, cloudService as unknown as CloudService);
+        const [, , locate, cloudFallback] = vi.mocked(DeviceManager).mock.calls[0];
+        await locate?.({ ip: '1.1.1.1', token: 'abc' });
+        expect(cloudService.locate).toHaveBeenCalledWith({ did: '123', ip: '1.1.1.1', token: 'abc' }, { fresh: true });
+        await cloudFallback?.({ ip: '1.1.1.1', token: 'abc' });
+        expect(cloudService.fallbackFor).toHaveBeenCalledWith({ did: '123', ip: '1.1.1.1', token: 'abc' });
+      });
+
       test('should retrieve service areas via room mappings', async () => {
         deviceManagerMock.device.getRoomMap.mockResolvedValue([
           ['16', '1234567890'],

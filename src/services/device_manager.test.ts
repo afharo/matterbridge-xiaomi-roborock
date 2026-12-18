@@ -256,4 +256,76 @@ describe('DeviceManager', () => {
       expect(addresses()).toEqual(['192.168.0.1/token', '192.168.0.1/token']);
     });
   });
+
+  describe('Xiaomi Cloud fallback (UDP blocked)', () => {
+    let deviceManager: IDeviceManager;
+    const cloudOptions = { cloud: { call: vi.fn() }, server: 'de', did: '123456', model: 'roborock.vacuum.s5' };
+
+    beforeEach(() => {
+      vi.clearAllMocks();
+      vi.useFakeTimers();
+      miio.device.matches.mockReturnValue(true);
+      miio.device.property.mockReturnValue('charging');
+      miio.device.state.mockResolvedValue({});
+      miio.device.poll.mockResolvedValue(undefined);
+      miio.device.properties = {};
+    });
+
+    afterEach(() => {
+      deviceManager.stop();
+      vi.useRealTimers();
+      miioMock.cloudFallbackApiOf.mockReturnValue(undefined);
+    });
+
+    const create = (cloudFallback?: ConstructorParameters<typeof IDeviceManager>[3]) =>
+      (deviceManager = new DeviceManager(log, { ip: '192.168.0.1', token: 'token' }, undefined, cloudFallback));
+    const transportLogs = () => [...log.warn.mock.calls, ...log.info.mock.calls].map(([m]) => String(m)).filter((m) => m.includes('transport |'));
+
+    test('passes the robot in the Xiaomi account to node-miio', async () => {
+      const fallback = vi.fn(async () => cloudOptions);
+      create(fallback);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fallback).toHaveBeenCalledWith({ ip: '192.168.0.1', token: 'token' });
+      expect(miioMock.device).toHaveBeenCalledWith({ address: '192.168.0.1', token: 'token', logger: { debug: expect.any(Function) }, cloud: cloudOptions });
+    });
+
+    test("connects locally only when the fallback isn't available", async () => {
+      create(vi.fn(async () => Promise.reject(new Error('no session'))));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(miioMock.device).toHaveBeenCalledWith({ address: '192.168.0.1', token: 'token', logger: { debug: expect.any(Function) } });
+      expect(log.debug).toHaveBeenCalledWith("DEB getDevice | The Xiaomi Cloud fallback isn't available: Error: no session");
+    });
+
+    test('logs when the robot goes through the cloud, polls it every 30 seconds, and logs when it answers locally again', async () => {
+      const api = { transport: 'cloud' };
+      miioMock.cloudFallbackApiOf.mockReturnValue(api);
+      create(vi.fn(async () => cloudOptions));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(transportLogs()).toEqual([expect.stringContaining("WAR transport | The robot doesn't answer on the local network (UDP port 54321): using the Xiaomi Cloud.")]);
+      expect(miio.device.poll).toHaveBeenCalledTimes(1);
+
+      // Every 30 seconds (not 10) while on the cloud, and the warning only once
+      await vi.advanceTimersByTimeAsync(20000);
+      expect(miio.device.poll).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(10000);
+      expect(miio.device.poll).toHaveBeenCalledTimes(2);
+      expect(transportLogs()).toHaveLength(1);
+
+      api.transport = 'local';
+      await vi.advanceTimersByTimeAsync(30000);
+      expect(log.info).toHaveBeenCalledWith('INF transport | The robot answers on the local network again.');
+      // Back to every 10 seconds
+      const polls = miio.device.poll.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(10000);
+      expect(miio.device.poll).toHaveBeenCalledTimes(polls + 1);
+    });
+
+    test('says nothing while the robot answers locally', async () => {
+      miioMock.cloudFallbackApiOf.mockReturnValue({ transport: 'local' });
+      create(vi.fn(async () => cloudOptions));
+      await vi.advanceTimersByTimeAsync(30000);
+      expect(transportLogs()).toEqual([]);
+      expect(miio.device.poll).toHaveBeenCalledTimes(4);
+    });
+  });
 });

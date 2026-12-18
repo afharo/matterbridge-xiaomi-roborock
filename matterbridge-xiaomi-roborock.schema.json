@@ -52,13 +52,13 @@
     },
     "cloud": {
       "title": "Xiaomi Cloud (optional)",
-      "description": "Get the robots' tokens from your Xiaomi account (so only their IP is needed), and report the room the robot is cleaning (Matter's current area, Roborock vacuums only), by downloading its map while it cleans. Before enabling it, log in once with `npx node-miio cloud login --qr`, as the same user that runs Matterbridge: the session is saved in node-miio's config directory (your password is never stored).",
+      "description": "Get the robots' tokens from your Xiaomi account (so only their IP is needed), and report the room the robot is cleaning (Matter's current area, Roborock vacuums only), by downloading its map while it cleans. When a robot doesn't answer on the local network (e.g. routers that block UDP between networks), its commands go through the Xiaomi Cloud. Before enabling it, log in once with `npx node-miio cloud login --qr`, as the same user that runs Matterbridge: the session is saved in node-miio's config directory (your password is never stored).",
       "type": "object",
       "properties": {
         "enabled": {
           "type": "boolean",
           "default": false,
-          "description": "Use the Xiaomi Cloud for the robots' tokens and current room."
+          "description": "Use the Xiaomi Cloud for the robots' tokens and current room, and to reach robots that don't answer locally."
         },
         "sessionFile": {
           "type": "string",

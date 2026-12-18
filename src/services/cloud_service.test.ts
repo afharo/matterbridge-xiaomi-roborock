@@ -16,6 +16,7 @@ function setup(options: { session?: typeof session | undefined; devices?: CloudD
     getDevices: vi.fn(async () => options.devices ?? [cloudDevice({})]),
     getMapFileUrl: vi.fn(),
     download: vi.fn(),
+    call: vi.fn(),
     getRooms: vi.fn(async () => [
       { id: '990001105814', name: 'Kitchen', homeId: '1' },
       { id: '990001105811', name: 'Bedroom', homeId: '1' },
@@ -214,6 +215,23 @@ describe('CloudService', () => {
       await expect(service.locate({ ip: '10.0.0.1' })).resolves.toBeUndefined();
       expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('failed to list the devices of your Xiaomi account: Error: network'));
       await expect(service.locate({ ip: '10.0.0.1' })).resolves.toEqual({ ip: '10.0.0.1', token: 'tok1' });
+    });
+  });
+
+  describe('fallbackFor', () => {
+    test('the robot in the account, to reach it through the cloud', async () => {
+      const { service, cloud } = setup({ devices: [cloudDevice({ did: '1', token: 'other' }), cloudDevice({ did: '2', token: 'abc', server: 'sg', model: 'm.v.1' })] });
+      await expect(service.fallbackFor({ ip: '192.168.1.2', token: 'abc' })).resolves.toStrictEqual({ cloud, server: 'sg', did: '2', model: 'm.v.1' });
+    });
+
+    test('the configured server wins', async () => {
+      const { service } = setup({ server: 'de' });
+      await expect(service.fallbackFor({ did: '1' })).resolves.toMatchObject({ server: 'de', did: '1' });
+    });
+
+    test("undefined without a session, or when the robot isn't in the account", async () => {
+      await expect(setup({ session: undefined }).service.fallbackFor({ did: '1' })).resolves.toBeUndefined();
+      await expect(setup().service.fallbackFor({ did: 'unknown', token: 'x', ip: 'x' })).resolves.toBeUndefined();
     });
   });
 });

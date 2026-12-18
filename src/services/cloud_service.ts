@@ -5,6 +5,7 @@ import {
   MapWatcher,
   XiaomiCloud,
   type CloudDeviceMatch,
+  type CloudFallbackOptions,
   type CloudServer,
   type CloudSession,
   type MapWatcherDevice,
@@ -33,7 +34,7 @@ export interface CloudLogger {
 /** What the service uses from node-miio (replaced in the tests) */
 export interface CloudServiceDeps {
   loadSession(file?: string): Promise<CloudSession | undefined>;
-  createCloud(session: CloudSession): Pick<XiaomiCloud, 'getDevices' | 'getMapFileUrl' | 'download' | 'getRooms'>;
+  createCloud(session: CloudSession): Pick<XiaomiCloud, 'getDevices' | 'getMapFileUrl' | 'download' | 'getRooms' | 'call'>;
   createWatcher(device: MapWatcherDevice, cloud: Pick<XiaomiCloud, 'getMapFileUrl' | 'download'>, server: string): MapWatcher;
 }
 
@@ -51,7 +52,7 @@ export const LOGIN_HINT =
  * listed, only once.
  */
 export class CloudService {
-  private cloud?: Promise<Pick<XiaomiCloud, 'getDevices' | 'getMapFileUrl' | 'download' | 'getRooms'> | undefined>;
+  private cloud?: Promise<Pick<XiaomiCloud, 'getDevices' | 'getMapFileUrl' | 'download' | 'getRooms' | 'call'> | undefined>;
   private devices?: CloudDeviceCache;
   private expiredWarningShown = false;
 
@@ -126,6 +127,19 @@ export class CloudService {
       report(`Xiaomi Cloud: failed to list the devices of your Xiaomi account: ${error}`);
     }
     return undefined;
+  }
+
+  /**
+   * How to reach a robot through the Xiaomi Cloud when it doesn't answer over UDP.
+   *
+   * @param {CloudDeviceMatch} match What's known about the robot
+   * @returns {Promise<CloudFallbackOptions | undefined>} The robot in the Xiaomi account, or `undefined` if it isn't there (or there's no session)
+   */
+  async fallbackFor(match: CloudDeviceMatch): Promise<CloudFallbackOptions | undefined> {
+    const cloud = await this.getCloud();
+    const device = cloud && (await (await this.getDevices())?.find(match));
+    if (!cloud || !device) return undefined;
+    return { cloud, server: this.config.server ?? device.server, did: device.did, model: device.model };
   }
 
   /**
