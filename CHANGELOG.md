@@ -36,6 +36,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Next] - ??
 
+## [v0.16.0] - 2026-12-18
+
 ### Added
 
 - **Robots your network blocks**: with the `cloud` option, when a robot doesn't answer on the local network (some routers drop UDP between networks, e.g. guest networks or VLANs on a FRITZ!Box), its commands go through the Xiaomi Cloud, polled every 30 seconds, and back to the local network once the robot answers there again. The logs say when it switches. node-miio `0.25.0` ([afharo/node-miio#149](https://github.com/afharo/node-miio/pull/149))
