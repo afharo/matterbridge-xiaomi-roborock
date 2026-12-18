@@ -83,6 +83,8 @@ export const miio = {
   createMock: () => ({
     device: vi.fn().mockImplementation(() => miioDevice),
     configureLogging: vi.fn(),
+    // Only robots with the `cloud` option have a cloud fallback
+    cloudFallbackApiOf: vi.fn().mockReturnValue(undefined),
     isCleaningState,
     // Same logic as node-miio's
     isVacuum: (device: unknown) => typeof (device as { matches?: unknown })?.matches === 'function' && (device as MiioDeviceMock).matches('type:vacuum'),

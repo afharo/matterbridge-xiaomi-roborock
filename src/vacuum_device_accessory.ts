@@ -147,7 +147,12 @@ export class VacuumDeviceAccessory {
   ) {
     this.config = applyConfigDefaults(config);
     this.log = getLogger(logger, this.config);
-    this.deviceManager = new DeviceManager(this.log, this.config, cloudService && ((current) => cloudService.locate({ did: this.config.did, ...current }, { fresh: true })));
+    this.deviceManager = new DeviceManager(
+      this.log,
+      this.config,
+      cloudService && ((current) => cloudService.locate({ did: this.config.did, ...current }, { fresh: true })),
+      cloudService && ((current) => cloudService.fallbackFor({ did: this.config.did, ...current })),
+    );
   }
 
   private get snapshotKey() {

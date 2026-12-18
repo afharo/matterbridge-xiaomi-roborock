@@ -25,10 +25,21 @@ export interface DeviceLocation {
  */
 export type DeviceLocator = (current: DeviceLocation) => Promise<DeviceLocation | undefined>;
 
+/**
+ * How to reach the robot through the Xiaomi Cloud when it doesn't answer over UDP (e.g. routers that drop UDP between
+ * networks).
+ *
+ * @param current Where the robot is
+ * @returns The robot in the Xiaomi account, or `undefined` if unknown
+ */
+export type CloudFallbackProvider = (current: DeviceLocation) => Promise<miio.CloudFallbackOptions | undefined>;
+
 export type { StateChangedEvent };
 
 const GET_STATE_INTERVAL_MS = 10000; // 10s
 const RECONNECT_INTERVAL_MS = 10000; // 10s
+/** Poll less often through the Xiaomi Cloud: it's slower, and Xiaomi may rate-limit it */
+const CLOUD_GET_STATE_INTERVAL_MS = 30000; // 30s
 /** Consecutive failed state requests before looking for the robot again (~1.5 minutes) */
 const FAILED_POLLS_BEFORE_LOCATING = 9;
 /** Don't ask the Xiaomi Cloud more often than this (e.g. while the robot is unplugged) */
@@ -42,6 +53,9 @@ export class DeviceManager {
   private failedPolls = 0;
   private lastLocatedAt = 0;
   private polling?: Subscription;
+  /** How the robot was reached on the last poll (with the Xiaomi Cloud fallback) */
+  private transport?: 'local' | 'cloud';
+  private lastPollAt = 0;
 
   private readonly internalErrorChanged$ = new Subject<ErrorChangedEvent>();
   private readonly internalStateChanged$ = new Subject<StateChangedEvent>();
@@ -57,6 +71,8 @@ export class DeviceManager {
     config: DeviceManagerConfig,
     /** Finds the robot again when it stops answering (with the `cloud` option) */
     private readonly locate?: DeviceLocator,
+    /** Goes through the Xiaomi Cloud when the robot doesn't answer locally (with the `cloud` option) */
+    private readonly cloudFallback?: CloudFallbackProvider,
   ) {
     if (!config.ip) {
       throw new Error('You must provide an ip address of the vacuum cleaner (or its `did`, with the `cloud` option).');
@@ -189,7 +205,11 @@ export class DeviceManager {
     // Messages not tied to a device (network, MIoT specs…).
     // With several vacuums, the last one to connect wins: it's only used for debugging.
     miio.configureLogging({ logger: miioLogger });
-    const device = await miio.device({ address: this.ip, token: this.token, logger: miioLogger });
+    const cloud = await this.cloudFallback?.({ ip: this.ip, token: this.token }).catch((error) => {
+      this.log.debug(`DEB getDevice | The Xiaomi Cloud fallback isn't available: ${error}`);
+      return undefined;
+    });
+    const device = await miio.device({ address: this.ip, token: this.token, logger: miioLogger, ...(cloud && { cloud }) });
 
     if (isVacuum(device)) {
       this.internalDevice$.next(device);
@@ -197,6 +217,8 @@ export class DeviceManager {
       this.log.setModel(this.model);
 
       this.log.info(`STA getDevice | Connected to: ${this.ip}`);
+      this.transport = undefined;
+      this.reportTransport();
       this.log.info(`STA getDevice | Model: ${this.model}`);
       this.log.info(`STA getDevice | State: ${this.property('state')}`);
       this.log.info(`STA getDevice | FanSpeed: ${this.property('fanSpeed')}`);
@@ -224,13 +246,34 @@ export class DeviceManager {
     }
   }
 
+  /**
+   * Logs when the robot starts or stops going through the Xiaomi Cloud (it doesn't answer over UDP).
+   */
+  private reportTransport() {
+    const transport = miio.cloudFallbackApiOf(this.internalDevice$.value)?.transport;
+    if (!transport || transport === this.transport) return;
+    const previous = this.transport;
+    this.transport = transport;
+    if (transport === 'cloud') {
+      this.log.warn(
+        "WAR transport | The robot doesn't answer on the local network (UDP port 54321): using the Xiaomi Cloud. " +
+          'Commands are slower and need the internet. Check that your router lets UDP through between Matterbridge and the robot (e.g. guest networks or VLANs).',
+      );
+    } else if (previous) {
+      this.log.info('INF transport | The robot answers on the local network again.');
+    }
+  }
+
   private async getState() {
+    if (this.transport === 'cloud' && Date.now() - this.lastPollAt < CLOUD_GET_STATE_INTERVAL_MS) return;
+    this.lastPollAt = Date.now();
     try {
       this.log.debug(`DEB getState | ${this.model} | Polling...`);
       await this.ensureDevice('getState');
       await this.device.poll();
       const state = await this.device.state();
       this.failedPolls = 0;
+      this.reportTransport();
       this.log.debug(`DEB getState | ${this.model} | State ${JSON.stringify(state)} | Props ${JSON.stringify(this.device.properties)}`);
 
       Object.entries(state).forEach(([key, value]) => {

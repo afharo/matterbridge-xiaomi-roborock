@@ -151,6 +151,14 @@ account where it is now, and reconnects. The `did` is in the logs (`Xiaomi Cloud
 and in `npx node-miio cloud devices`. A fixed IP for the robot in your router is still the most reliable setup: the
 Xiaomi account only knows the new IP once the robot reports it.
 
+**Robots your network blocks**: the plugin talks to the robot over UDP (port 54321). Some routers drop UDP between
+networks (e.g. a guest network or VLANs on a FRITZ!Box) while the rest works, and the robot never answers
+(`handshake timeout`). With the `cloud` option, the plugin then sends its commands through the Xiaomi Cloud, polls it
+every 30 seconds instead of 10, and goes back to the local network as soon as the robot answers there again (it checks
+every 5 minutes). The logs say when it happens: `The robot doesn't answer on the local network (UDP port 54321): using
+the Xiaomi Cloud`. Commands are slower that way, and need the internet, so letting UDP through in your router is still
+best. `npx node-miio cloud call <robot IP> miIO.info` checks that the robot answers through the cloud.
+
 If the session expires, the plugin logs a warning: log in again and restart the plugin.
 
 ### TODO
