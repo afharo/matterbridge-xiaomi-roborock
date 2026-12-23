@@ -36,6 +36,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Next] - ??
 
+## [v0.16.1] - 2026-12-23
+
+### Fixed
+
+- **Mop holder missing (error 54)**: a robot with its mop holder fallen off (seen on a Roborock Saros 20) showed as a generic error ("Unknown error 54"). It now shows as "mop pad missing" in Apple Home and the other Matter controllers. node-miio `0.25.1` ([#505](https://github.com/afharo/matterbridge-xiaomi-roborock/pull/505), [afharo/node-miio#153](https://github.com/afharo/node-miio/pull/153))
+
 ## [v0.16.0] - 2026-12-18
 
 ### Added
