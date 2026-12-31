@@ -92,7 +92,7 @@
   "devDependencies": {
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
-    "eslint-plugin-jsdoc": "65.9.3",
+    "eslint-plugin-jsdoc": "65.10.0",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
     "shx": "0.4.0",
